@@ -1,0 +1,33 @@
+name: sync-base-url
+
+on:
+  schedule:
+    - cron: '0 * * * *'   # ogni ora, UTC
+  workflow_dispatch:        # run manuale per i test
+
+permissions:
+  contents: write           # serve per il push con GITHUB_TOKEN
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scarica provider.js ed estrai BASE_URL
+        run: |
+          curl -sSfL "https://raw.githubusercontent.com/Nicolz3/StreamSC-Extensions/main/streamingcommunity.scext/provider.js" -o provider.js
+          ./scripts/extract-base-url.sh provider.js > new_base_url.txt
+
+      - name: Commit solo se cambiato
+        run: |
+          if cmp -s new_base_url.txt base_url.txt; then
+            echo "invariato, nessun commit"
+          else
+            mv new_base_url.txt base_url.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add base_url.txt
+            git commit -m "chore: aggiorna BASE_URL da provider.js"
+            git push
+          fi
