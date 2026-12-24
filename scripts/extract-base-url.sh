@@ -13,8 +13,10 @@ if [ ! -f "$1" ]; then
 fi
 
 # Ancorato a inizio riga: gli usi di BASE_URL (es. `return BASE_URL + "/"`) non matchano.
+# Richiede `";` subito dopo le virgolette: una concatenazione (`"https://" + domain;`)
+# fallisce invece di pubblicare un URL parziale. Commenti a fine riga restano validi.
 line="$(grep -m1 '^const BASE_URL = "' "$1" || true)"
-value="$(printf '%s\n' "$line" | sed -nE 's/^const BASE_URL = "([^"]+)".*/\1/p')"
+value="$(printf '%s\n' "$line" | sed -nE 's/^const BASE_URL = "([^"]+)";.*/\1/p')"
 
 if [ -z "$value" ]; then
   echo "error: dichiarazione 'const BASE_URL = \"...\"' non trovata in $1" >&2
